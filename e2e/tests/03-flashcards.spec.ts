@@ -94,4 +94,32 @@ test.describe("Flashcards", () => {
     // The back (answer) should now be visible
     await expect(card.locator(".back")).toHaveText(answer);
   });
+
+  test("F11: flashcards are listed newest first after reload", async ({
+    page: p,
+  }) => {
+    await p.goto("/app/notes");
+    await createNote(p, "# Order Note\n\nContent for ordering");
+    await expect(noteItem(p, "Order Note")).toBeVisible();
+
+    await noteArea(p).getByText("Flashcards", { exact: true }).click();
+    await flashcardsPanel(p).getByRole("link").first().click();
+
+    for (const q of ["First card", "Second card"]) {
+      await p.getByLabel("Question").fill(q);
+      await p.getByLabel("Answer").fill("answer");
+      await p.getByRole("button", { name: "Add card" }).click();
+      await expect(flashcardsPanel(p).getByText(q, { exact: true })).toBeVisible();
+    }
+
+    // Reload so the list comes from the server (storage order), not in-memory state
+    await p.reload();
+    await expect(noteItem(p, "Order Note")).toBeVisible();
+    await noteArea(p).getByText("Flashcards", { exact: true }).click();
+
+    const questions = flashcardsPanel(p).locator(".card-view-question");
+    await expect(questions).toHaveCount(2);
+    await expect(questions.nth(0)).toHaveText("Second card");
+    await expect(questions.nth(1)).toHaveText("First card");
+  });
 });

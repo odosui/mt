@@ -28,7 +28,8 @@ const Flashcards: React.FC<{ noteId: number }> = ({ noteId }) => {
   useEffect(() => {
     const loadData = async () => {
       const d = await api.questions.list(noteId)
-      setQuestions(d)
+      // The server returns cards in storage order (oldest first); show newest first.
+      setQuestions([...d].reverse())
     }
 
     loadData()
